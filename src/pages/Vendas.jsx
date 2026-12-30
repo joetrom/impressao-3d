@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
-import { brl, custoDaVenda, custoFilamento, dataBR, gramasTotal, hojeISO, lucroDaVenda, num, peso, sugeridoDaVenda } from '../calc.js'
+import { brl, custoDaVenda, custoFilamento, dataBR, gramasTotal, hojeISO, lucroDaVenda, mudarFilamentos, mudarQtd, mudarRascunho, num, peso, sugeridoDaVenda } from '../calc.js'
 import { CampoNumero, Filamentos, linhaFilamento } from '../campos.jsx'
 import SeletorMes from '../SeletorMes.jsx'
 import { acharOuCriarCliente, baixar, novoId } from '../store.js'
@@ -36,13 +36,22 @@ function Comparacao({ valor, sugerido }) {
 
 function Celulas({ v, mudar, config, cliente }) {
   const lucro = lucroDaVenda(v)
+  // Calcula a partir de como a venda estava ao entrar no campo, para não somar arredondamento a cada tecla.
+  const inicio = useRef(null)
+  const base = () => (inicio.current ??= v)
+  const foco = { onFocus: () => { inicio.current = v }, onBlur: () => { inicio.current = null } }
+  // Saiu com a quantidade vazia: volta a que estava, senão a próxima multiplicaria do zero.
+  const sairDaQtd = () => {
+    if (!v.qtd && inicio.current?.qtd) mudar(mudarQtd(inicio.current, inicio.current.qtd))
+    inicio.current = null
+  }
   return (
     <>
       <td><input type="date" aria-label="Data" value={v.data} onChange={(e) => e.target.value && mudar({ data: e.target.value })} /></td>
       <td className="larga">{cliente}</td>
       <td className="larga"><input aria-label="Peça" value={v.peca} placeholder="Peça" onChange={(e) => mudar({ peca: e.target.value })} /></td>
-      <td className="curta"><CampoNumero aria-label="Quantidade" valor={v.qtd} aoMudar={(qtd) => mudar({ qtd })} /></td>
-      <td><Filamentos linhas={v.filamentos} opcoes={config.filamentos} aoMudar={(filamentos) => mudar({ filamentos })} /></td>
+      <td className="curta" {...foco} onBlur={sairDaQtd}><CampoNumero aria-label="Quantidade" valor={v.qtd} aoMudar={(qtd) => mudar(mudarQtd(base(), qtd))} /></td>
+      <td {...foco}><Filamentos linhas={v.filamentos} opcoes={config.filamentos} aoMudar={(filamentos) => mudar(mudarFilamentos(base(), filamentos))} /></td>
       <td className="media"><CampoNumero aria-label="Custo" antes="R$" placeholder={num(custoFilamento(v.filamentos))} valor={v.custo} aoMudar={(custo) => mudar({ custo })} /></td>
       <td className="media"><CampoNumero aria-label="Valor da venda" antes="R$" placeholder="0" valor={v.valor} aoMudar={(valor) => mudar({ valor })} /></td>
       <td className="numero"><Comparacao valor={v.valor} sugerido={sugeridoDaVenda(v, config)} /></td>
@@ -112,7 +121,7 @@ export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
           <tbody>
             <tr className="nova" onKeyDown={(e) => e.key === 'Enter' && e.target.tagName === 'INPUT' && salvar(e)}>
               <Celulas
-                v={rascunho} config={config} mudar={(p) => setRascunho((r) => ({ ...r, ...p }))}
+                v={rascunho} config={config} mudar={(p) => setRascunho((r) => mudarRascunho(r, p, config))}
                 cliente={<input aria-label="Cliente" list="clientes" placeholder="Cliente Padrão" value={rascunho.cliente} onChange={(e) => setRascunho({ ...rascunho, cliente: e.target.value })} />}
               />
               <td><button className="principal" onClick={salvar}>Salvar</button></td>
@@ -137,7 +146,7 @@ export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
         {!visiveis.length && <p className="vazio">{vendas.length ? 'Nenhuma venda com esse filtro.' : 'Preencha a primeira linha e aperte Enter para salvar a venda.'}</p>}
       </section>
       {aviso && <p className="alerta" role="alert">{aviso}</p>}
-      <p className="suave">Clique em qualquer célula para editar. Com o custo vazio, conta só o filamento gasto.</p>
+      <p className="suave">Clique em qualquer célula para editar. Com o custo vazio, conta só o filamento gasto. Mudar a quantidade ajusta filamento, custo e preço sugerido.</p>
     </>
   )
 }

@@ -36,13 +36,40 @@ export function precificar(p) {
   const lucro = custo * ((p.lucroPct || 0) / 100)
   const preco = custo + lucro
   const qtd = p.qtd || 1
-  return { material, energia, maquina, maoDeObra, falhas, extras, custo, lucro, preco, custoTotal: custo * qtd, total: preco * qtd }
+  return { qtd, material, energia, maquina, maoDeObra, falhas, extras, custo, lucro, preco, custoTotal: custo * qtd, total: preco * qtd }
 }
 
 // Sem custo informado, vale só o filamento gasto.
 export const custoDaVenda = (v) => v.custo ?? custoFilamento(v.filamentos)
 // Sem valor cobrado conta como 0, ou seja, prejuízo do custo.
 export const lucroDaVenda = (v) => (v.valor || 0) - custoDaVenda(v)
+
+const centavos = (n) => Math.round(n * 100) / 100
+
+// Mudou a quantidade: filamento e custo, que são o total da venda, acompanham na mesma proporção.
+export function mudarQtd(v, qtd) {
+  if (!qtd) return { qtd } // campo vazio no meio da digitação
+  const vezes = qtd / (v.qtd || 1)
+  return {
+    qtd,
+    filamentos: v.filamentos.map((l) => ({ ...l, gramas: l.gramas == null ? null : Math.round(l.gramas * vezes * 100) / 100 })),
+    custo: v.custo == null ? null : centavos(v.custo * vezes),
+  }
+}
+
+// Mudou o filamento: o custo preenchido sobe ou desce só a diferença do material (com as falhas do cálculo).
+export function mudarFilamentos(v, filamentos) {
+  if (v.custo == null) return { filamentos }
+  const diferenca = (custoFilamento(filamentos) - custoFilamento(v.filamentos)) * (1 + (v.falhaPct || 0) / 100)
+  return { filamentos, custo: Math.max(0, centavos(v.custo + diferenca)) }
+}
+
+// Enquanto o valor cobrado for o sugerido, ele acompanha. Se foi digitado outro, fica como está.
+export function mudarRascunho(r, parte, config) {
+  const novo = { ...r, ...parte }
+  const segue = !('valor' in parte) && r.valor != null && Math.abs(r.valor - sugeridoDaVenda(r, config)) < 0.025
+  return segue ? { ...novo, valor: sugeridoDaVenda(novo, config) } : novo
+}
 
 // Usa o % de lucro gravado na venda, para mudanças nas configurações não mexerem nas antigas.
 export const sugeridoDaVenda = (v, config) =>

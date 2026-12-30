@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Calculator, LayoutDashboard, Printer, Settings, Table2, Users } from 'lucide-react'
 import { useDadosLocais, useDadosNuvem } from './store.js'
+import { mudarFilamentos, mudarRascunho } from './calc.js'
 import { TEM_NUVEM, aoMudarUsuario, criarConta, entrar, recuperarSenha, sair } from './nuvem.js'
 import Painel from './pages/Painel.jsx'
 import Precificacao, { formInicial, padroes } from './pages/Precificacao.jsx'
@@ -100,7 +101,7 @@ function Sistema({ dados, setDados, erro, email, aoSair }) {
     setDados((d) => ({ ...d, config }))
     const comPrecos = (linhas) => linhas.map((l) => ({ ...l, precoKg: config.filamentos.find((f) => f.nome === l.tipo)?.precoKg ?? l.precoKg }))
     setForm((f) => ({ ...f, ...padroes(config), filamentos: comPrecos(f.filamentos) }))
-    setRascunho((r) => ({ ...r, filamentos: comPrecos(r.filamentos) }))
+    setRascunho((r) => mudarRascunho(r, mudarFilamentos(r, comPrecos(r.filamentos)), config))
   }
   const props = { dados, setDados, ir: setPagina }
 

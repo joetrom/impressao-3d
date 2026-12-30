@@ -1,5 +1,5 @@
 import { RotateCcw } from 'lucide-react'
-import { brl, desgastePorHora, precificar } from '../calc.js'
+import { brl, desgastePorHora, num, precificar } from '../calc.js'
 import { CampoNumero, Filamentos, Rotulo, linhaFilamento } from '../campos.jsx'
 
 export const formInicial = (c) => ({
@@ -63,21 +63,21 @@ export default function Precificacao({ dados, form, setForm, registrar }) {
           </section>
         </div>
         <section className="cartao resultado">
-          <span className="suave">Preço por peça</span>
-          <strong className="preco">{brl(r.preco)}</strong>
+          <span className="suave">Preço sugerido{r.qtd !== 1 && ` para ${num(r.qtd)} peças`}</span>
+          <strong className="preco" aria-live="polite">{brl(r.total)}</strong>
+          {r.qtd !== 1 && <span className="suave">{brl(r.preco)} por peça</span>}
           <dl>
-            {itens.map(([nome, v]) => <div key={nome}><dt>{nome}</dt><dd>{brl(v)}</dd></div>)}
-            <div className="total"><dt>Custo</dt><dd>{brl(r.custo)}</dd></div>
-            <div><dt>Lucro</dt><dd>{brl(r.lucro)}</dd></div>
-            {form.qtd > 1 && <div className="total"><dt>Total de {form.qtd} peças</dt><dd>{brl(r.total)}</dd></div>}
+            {itens.map(([nome, v]) => <div key={nome}><dt>{nome}</dt><dd>{brl(v * r.qtd)}</dd></div>)}
+            <div className="total"><dt>Custo</dt><dd>{brl(r.custoTotal)}</dd></div>
+            <div><dt>Lucro</dt><dd>{brl(r.lucro * r.qtd)}</dd></div>
           </dl>
           <button
             className="principal" disabled={!pronto}
             onClick={() => {
-              const qtd = form.qtd || 1
+              const { qtd } = r
               const centavos = (v) => Math.round(v * 100) / 100
               registrar({
-                peca: form.peca, qtd, custo: centavos(r.custoTotal), valor: centavos(r.total), lucroPct: form.lucroPct || 0,
+                peca: form.peca, qtd, custo: centavos(r.custoTotal), valor: centavos(r.total), lucroPct: form.lucroPct || 0, falhaPct: form.falhaPct || 0,
                 filamentos: form.filamentos.map((l) => ({ ...l, gramas: (l.gramas || 0) * qtd })),
               })
             }}
