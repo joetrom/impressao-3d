@@ -1,0 +1,143 @@
+import { useEffect, useState } from 'react'
+import { Download, Trash2 } from 'lucide-react'
+import { brl, custoDaVenda, custoFilamento, dataBR, gramasTotal, hojeISO, lucroDaVenda, num, peso, sugeridoDaVenda } from '../calc.js'
+import { CampoNumero, Filamentos, linhaFilamento } from '../campos.jsx'
+import SeletorMes from '../SeletorMes.jsx'
+import { acharOuCriarCliente, baixar, novoId } from '../store.js'
+
+export const vendaVazia = (c) => ({
+  data: hojeISO(), cliente: '', peca: '', qtd: 1, filamentos: [linhaFilamento(c.filamentos[0])],
+  custo: null, valor: null, pago: false,
+})
+
+// Só grava ao sair do campo, para não criar um cliente a cada letra.
+function CampoCliente({ nome, aoConfirmar }) {
+  const [texto, setTexto] = useState(nome)
+  useEffect(() => setTexto(nome), [nome])
+  return (
+    <input
+      aria-label="Cliente" list="clientes" value={texto} onChange={(e) => setTexto(e.target.value)}
+      onBlur={() => { if (texto.trim() === nome) return; if (!texto.trim()) setTexto(nome); aoConfirmar(texto) }}
+      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+    />
+  )
+}
+
+// Preço sugerido e quanto o valor cobrado ficou acima ou abaixo dele.
+function Comparacao({ valor, sugerido }) {
+  if (!sugerido) return null
+  const dif = valor == null ? null : Math.round((valor - sugerido) * 100) / 100
+  return (
+    <span className="comparacao">{brl(sugerido)}
+      {dif !== null && <small className={dif < 0 ? 'negativo' : 'positivo'}>{dif === 0 ? 'igual' : `${brl(Math.abs(dif))} ${dif > 0 ? 'a mais' : 'a menos'}`}</small>}
+    </span>
+  )
+}
+
+function Celulas({ v, mudar, config, cliente }) {
+  const lucro = lucroDaVenda(v)
+  return (
+    <>
+      <td><input type="date" aria-label="Data" value={v.data} onChange={(e) => e.target.value && mudar({ data: e.target.value })} /></td>
+      <td className="larga">{cliente}</td>
+      <td className="larga"><input aria-label="Peça" value={v.peca} placeholder="Peça" onChange={(e) => mudar({ peca: e.target.value })} /></td>
+      <td className="curta"><CampoNumero aria-label="Quantidade" valor={v.qtd} aoMudar={(qtd) => mudar({ qtd })} /></td>
+      <td><Filamentos linhas={v.filamentos} opcoes={config.filamentos} aoMudar={(filamentos) => mudar({ filamentos })} /></td>
+      <td className="media"><CampoNumero aria-label="Custo" antes="R$" placeholder={num(custoFilamento(v.filamentos))} valor={v.custo} aoMudar={(custo) => mudar({ custo })} /></td>
+      <td className="media"><CampoNumero aria-label="Valor da venda" antes="R$" placeholder="0" valor={v.valor} aoMudar={(valor) => mudar({ valor })} /></td>
+      <td className="numero"><Comparacao valor={v.valor} sugerido={sugeridoDaVenda(v, config)} /></td>
+      <td className={`numero ${lucro < 0 ? 'negativo' : ''}`}>{brl(lucro)}</td>
+      <td className="centro"><input type="checkbox" aria-label="Pago" checked={v.pago} onChange={(e) => mudar({ pago: e.target.checked })} /></td>
+    </>
+  )
+}
+
+export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
+  const { config, clientes, vendas } = dados
+  const [busca, setBusca] = useState('')
+  const [mes, setMes] = useState('')
+  const [aviso, setAviso] = useState('')
+  const nomeDe = (id) => clientes.find((c) => c.id === id)?.nome ?? ''
+
+  const mudar = (id, parte) => setDados((d) => ({ ...d, vendas: d.vendas.map((v) => (v.id === id ? { ...v, ...parte } : v)) }))
+  const mudarCliente = (id, nome) => setDados((d) => {
+    const [lista, clienteId] = acharOuCriarCliente(d.clientes, nome)
+    return { ...d, clientes: lista, vendas: d.vendas.map((v) => (v.id === id ? { ...v, clienteId } : v)) }
+  })
+
+  const salvar = (e) => {
+    e?.preventDefault()
+    if (!rascunho.peca.trim()) return setAviso('Preencha o nome da peça.')
+    const { cliente, ...venda } = rascunho
+    const [lista, clienteId] = acharOuCriarCliente(clientes, cliente)
+    setDados((d) => ({ ...d, clientes: lista, vendas: [{ lucroPct: config.lucroPct, ...venda, valor: venda.valor ?? 0, id: novoId(), clienteId }, ...d.vendas] }))
+    setRascunho({ ...vendaVazia(config), data: rascunho.data })
+    setAviso('')
+    setBusca('')
+    setMes('')
+  }
+
+  const termo = busca.trim().toLowerCase()
+  const visiveis = vendas.filter((v) =>
+    (!mes || v.data.startsWith(mes)) &&
+    (!termo || `${v.peca} ${nomeDe(v.clienteId)} ${v.filamentos.map((f) => f.tipo).join(' ')}`.toLowerCase().includes(termo)))
+  const soma = (f) => visiveis.reduce((s, v) => s + f(v), 0)
+
+  const exportar = () => {
+    // Aspas em tudo; texto que começa com = + - @ ganha apóstrofo para o Excel não tratar como fórmula.
+    const texto = (t) => `"${String(t).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`
+    const valor = (n) => (n || 0).toFixed(2).replace('.', ',')
+    const linhas = visiveis.map((v) => [
+      dataBR(v.data), texto(nomeDe(v.clienteId)), texto(v.peca), num(v.qtd).replace(/\./g, ''),
+      texto(v.filamentos.map((f) => `${f.tipo} ${num(f.gramas)} g`).join(' + ')), valor(gramasTotal(v.filamentos)),
+      valor(custoDaVenda(v)), valor(v.valor), valor(sugeridoDaVenda(v, config)), valor(lucroDaVenda(v)), v.pago ? 'Sim' : 'Não',
+    ].join(';'))
+    baixar('vendas.csv', '\ufeff' + ['Data;Cliente;Peça;Qtd;Filamentos;Gramas;Custo;Valor cobrado;Preço sugerido;Lucro;Pago', ...linhas].join('\r\n'), 'text/csv')
+  }
+
+  return (
+    <>
+      <header className="topo">
+        <h1>Vendas</h1>
+        <div className="acoes">
+          <input type="search" aria-label="Buscar" placeholder="Buscar peça, cliente, filamento" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <SeletorMes valor={mes} aoMudar={setMes} opcional />
+          <button onClick={exportar} disabled={!visiveis.length}><Download size={16} />Baixar CSV</button>
+        </div>
+      </header>
+      <datalist id="clientes">{clientes.map((c) => <option key={c.id} value={c.nome} />)}</datalist>
+      <section className="cartao planilha">
+        <table>
+          <thead><tr><th>Data</th><th>Cliente</th><th>Peça</th><th>Qtd</th><th>Filamento gasto (total)</th><th>Custo</th><th>Valor cobrado</th><th className="numero">Sugerido</th><th className="numero">Lucro</th><th>Pago</th><th /></tr></thead>
+          <tbody>
+            <tr className="nova" onKeyDown={(e) => e.key === 'Enter' && e.target.tagName === 'INPUT' && salvar(e)}>
+              <Celulas
+                v={rascunho} config={config} mudar={(p) => setRascunho((r) => ({ ...r, ...p }))}
+                cliente={<input aria-label="Cliente" list="clientes" placeholder="Cliente Padrão" value={rascunho.cliente} onChange={(e) => setRascunho({ ...rascunho, cliente: e.target.value })} />}
+              />
+              <td><button className="principal" onClick={salvar}>Salvar</button></td>
+            </tr>
+            {visiveis.map((v) => (
+              <tr key={v.id}>
+                <Celulas v={v} config={config} mudar={(p) => mudar(v.id, p)} cliente={<CampoCliente nome={nomeDe(v.clienteId)} aoConfirmar={(nome) => mudarCliente(v.id, nome)} />} />
+                <td className="centro">
+                  <button className="icone" title="Excluir venda" aria-label={`Excluir venda ${v.peca}`} onClick={() => confirm(`Excluir a venda "${v.peca}"?`) && setDados((d) => ({ ...d, vendas: d.vendas.filter((x) => x.id !== v.id) }))}><Trash2 size={16} /></button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          {visiveis.length > 0 && (
+            <tfoot><tr>
+              <td colSpan="4">{visiveis.length} {visiveis.length === 1 ? 'venda' : 'vendas'}</td>
+              <td>{peso(soma((v) => gramasTotal(v.filamentos)))}</td><td>{brl(soma(custoDaVenda))}</td>
+              <td>{brl(soma((v) => v.valor || 0))}</td><td className="numero">{brl(soma((v) => sugeridoDaVenda(v, config)))}</td><td className="numero">{brl(soma(lucroDaVenda))}</td><td colSpan="2" />
+            </tr></tfoot>
+          )}
+        </table>
+        {!visiveis.length && <p className="vazio">{vendas.length ? 'Nenhuma venda com esse filtro.' : 'Preencha a primeira linha e aperte Enter para salvar a venda.'}</p>}
+      </section>
+      {aviso && <p className="alerta" role="alert">{aviso}</p>}
+      <p className="suave">Clique em qualquer célula para editar. Com o custo vazio, conta só o filamento gasto.</p>
+    </>
+  )
+}
