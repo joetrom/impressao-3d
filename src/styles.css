@@ -96,17 +96,18 @@ th { text-align: left; font-size: 13px; font-weight: 600; color: var(--suave); p
 td { padding: 8px; border-top: 1px solid var(--borda); }
 .planilha td { padding: 3px 4px; vertical-align: top; border-right: 1px solid var(--borda); line-height: 42px; }
 .planilha tbody td:last-child { border-right: 0; position: sticky; right: 0; background: var(--cartao); }
-.planilha input[type=date] { width: 128px; padding: 0 4px; }
+.planilha input[type=date] { width: 164px; padding: 0 8px; }
 .planilha tbody tr:not(.nova) :is(input:not([type=checkbox]), select, .campo) { background-color: transparent; }
 .planilha tbody tr:not(.nova):hover td { background: #2e2e33; }
 .planilha tfoot td { font-weight: 600; background: var(--fundo); padding: 3px 12px; }
 .planilha tfoot .numero, .planilha tbody td.numero { padding-right: 10px; }
-.planilha td.centro { line-height: 0; padding-top: 12px; }
-.planilha td.centro .icone { margin-top: -6px; }
+.planilha .centro { text-align: center; }
+/* 42px de altura, igual aos campos da linha. */
+.planilha td.centro input { display: block; margin: 12px auto; }
+.planilha td.centro .icone { display: flex; width: 42px; height: 42px; margin: 0 auto; }
 .planilha button { line-height: 1.45; }
 .planilha tbody .nova td, .planilha tbody .nova:hover td { background: color-mix(in srgb, var(--cor), var(--cartao) 55%); padding-top: 8px; padding-bottom: 8px; }
 .planilha tr > :first-child { padding-left: 14px; }
-.planilha .nova .centro { padding-top: 20px; }
 .planilha tfoot td:last-child { border-right: 0; }
 b { font-weight: 600; }
 .marca svg { flex: none; }
@@ -180,7 +181,7 @@ summary { cursor: pointer; font-size: 13px; color: var(--suave); margin-top: 8px
   .planilha th { font-size: 12px; }
   .planilha .larga input { padding: 0 6px; }
   .planilha .larga { min-width: 128px; }
-  .planilha input[type=date] { width: 116px; }
+  .planilha input[type=date] { width: 148px; }
   .planilha .principal { padding: 6px 12px; }
   .media { min-width: 86px; }
   .planilha .filamento { grid-template-columns: 72px 72px 28px; }

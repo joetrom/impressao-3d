@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Calculator, LayoutDashboard, Printer, Settings, Table2, Users } from 'lucide-react'
 import { useDadosLocais, useDadosNuvem } from './store.js'
-import { mudarFilamentos, mudarRascunho } from './calc.js'
+import { comPrecosAtuais, mudarFilamentos, mudarRascunho } from './calc.js'
 import { TEM_NUVEM, aoMudarUsuario, criarConta, entrar, recuperarSenha, sair } from './nuvem.js'
 import Painel from './pages/Painel.jsx'
 import Precificacao, { formInicial, padroes } from './pages/Precificacao.jsx'
@@ -92,16 +92,27 @@ export default function App() {
   return usuario ? <ComNuvem key={usuario.uid} usuario={usuario} /> : <Entrar />
 }
 
+// A tela fica no endereço (#vendas): o F5 mantém e o voltar do navegador funciona.
+const telaDoEndereco = () => PAGINAS.find(([id]) => `#${id}` === window.location.hash)?.[0] ?? 'painel'
+function usePagina() {
+  const [pagina, setPagina] = useState(telaDoEndereco)
+  useEffect(() => {
+    const aoMudar = () => setPagina(telaDoEndereco())
+    window.addEventListener('hashchange', aoMudar)
+    return () => window.removeEventListener('hashchange', aoMudar)
+  }, [])
+  return [pagina, (id) => { window.location.hash = id; setPagina(id) }]
+}
+
 function Sistema({ dados, setDados, erro, email, aoSair }) {
-  const [pagina, setPagina] = useState('painel')
+  const [pagina, setPagina] = usePagina()
   const [form, setForm] = useState(() => formInicial(dados.config))
   const [rascunho, setRascunho] = useState(() => vendaVazia(dados.config))
   // Mudou a configuração: atualiza os preços do que está sendo digitado, sem apagar o resto.
   const mudarConfig = (config) => {
     setDados((d) => ({ ...d, config }))
-    const comPrecos = (linhas) => linhas.map((l) => ({ ...l, precoKg: config.filamentos.find((f) => f.nome === l.tipo)?.precoKg ?? l.precoKg }))
-    setForm((f) => ({ ...f, ...padroes(config), filamentos: comPrecos(f.filamentos) }))
-    setRascunho((r) => mudarRascunho(r, mudarFilamentos(r, comPrecos(r.filamentos)), config))
+    setForm((f) => ({ ...f, ...padroes(config), filamentos: comPrecosAtuais(f.filamentos, config) }))
+    setRascunho((r) => mudarRascunho(r, mudarFilamentos(r, comPrecosAtuais(r.filamentos, config)), config, dados.config))
   }
   const props = { dados, setDados, ir: setPagina }
 

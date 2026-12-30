@@ -10,8 +10,17 @@ const mover = (m, n) => {
   return hojeISO(new Date(ano, mes - 1 + n, 1)).slice(0, 7)
 }
 
-// valor no formato "2026-12". Com "opcional", vazio significa todos os meses.
-export default function SeletorMes({ valor, aoMudar, opcional }) {
+export const RECENTES = '30dias'
+export const noPeriodo = (data, periodo) => {
+  if (periodo !== RECENTES) return data.startsWith(periodo)
+  const inicio = new Date()
+  inicio.setDate(inicio.getDate() - 30)
+  return data >= hojeISO(inicio)
+}
+
+// Período no formato "2026-12". Com "opcional", aceita também RECENTES e vazio (todos os meses).
+export default function SeletorMes({ valor: periodo, aoMudar, opcional }) {
+  const valor = periodo === RECENTES ? '' : periodo
   const hoje = hojeISO().slice(0, 7)
   const [aberto, setAberto] = useState(false)
   const [ano, setAno] = useState(Number((valor || hoje).slice(0, 4)))
@@ -35,7 +44,7 @@ export default function SeletorMes({ valor, aoMudar, opcional }) {
       <button
         type="button" className="mes-nome" ref={botao} aria-haspopup="dialog" aria-expanded={aberto}
         onClick={() => { setAno(Number((valor || hoje).slice(0, 4))); setAberto(!aberto) }}
-      ><CalendarDays size={18} />{valor ? porExtenso(valor) : 'Todos os meses'}</button>
+      ><CalendarDays size={18} />{valor ? porExtenso(valor) : periodo === RECENTES ? 'Últimos 30 dias' : 'Todos os meses'}</button>
       {valor && <button type="button" aria-label="Próximo mês" onClick={() => aoMudar(mover(valor, 1))}><ChevronRight size={18} /></button>}
       {aberto && (
         <div className="mes-painel" role="dialog" aria-label="Escolher mês">
@@ -51,6 +60,7 @@ export default function SeletorMes({ valor, aoMudar, opcional }) {
             })}
           </div>
           <div className="linha-titulo">
+            {opcional && <button type="button" onClick={() => escolher(RECENTES)}>Últimos 30 dias</button>}
             {opcional && <button type="button" onClick={() => escolher('')}>Todos os meses</button>}
             <button type="button" onClick={() => escolher(hoje)}>Este mês</button>
           </div>

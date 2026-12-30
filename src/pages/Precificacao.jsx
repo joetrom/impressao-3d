@@ -77,8 +77,11 @@ export default function Precificacao({ dados, form, setForm, registrar }) {
               const { qtd } = r
               const centavos = (v) => Math.round(v * 100) / 100
               registrar({
-                peca: form.peca, qtd, custo: centavos(r.custoTotal), valor: centavos(r.total), lucroPct: form.lucroPct || 0, falhaPct: form.falhaPct || 0,
-                filamentos: form.filamentos.map((l) => ({ ...l, gramas: (l.gramas || 0) * qtd })),
+                peca: form.peca, qtd, custo: centavos(r.custoTotal), valor: centavos(r.total), lucroProprio: form.lucroPct === config.lucroPct ? null : form.lucroPct || 0, falhaPct: form.falhaPct || 0,
+                filamentos: form.filamentos.map((l) => ({
+                  ...l, gramas: (l.gramas || 0) * qtd,
+                  precoProprio: l.precoKg !== config.filamentos.find((f) => f.nome === l.tipo)?.precoKg,
+                })),
               })
             }}
           >Registrar como venda</button>

@@ -65,12 +65,18 @@ export function mudarFilamentos(v, filamentos) {
 }
 
 // Enquanto o valor cobrado for o sugerido, ele acompanha. Se foi digitado outro, fica como está.
-export function mudarRascunho(r, parte, config) {
+export function mudarRascunho(r, parte, config, configAntes = config) {
   const novo = { ...r, ...parte }
-  const segue = !('valor' in parte) && r.valor != null && Math.abs(r.valor - sugeridoDaVenda(r, config)) < 0.025
+  const segue = !('valor' in parte) && r.valor != null && Math.abs(r.valor - sugeridoDaVenda(r, configAntes)) < 0.025
   return segue ? { ...novo, valor: sugeridoDaVenda(novo, config) } : novo
 }
 
-// Usa o % de lucro gravado na venda, para mudanças nas configurações não mexerem nas antigas.
-export const sugeridoDaVenda = (v, config) =>
-  Math.round(custoDaVenda(v) * (100 + (v.lucroPct ?? config.lucroPct ?? 0))) / 100
+// Preço por kg das configurações de hoje, menos onde foi digitado outro na precificação.
+export const comPrecosAtuais = (linhas, config) => linhas.map((l) => (l.precoProprio ? l
+  : { ...l, precoKg: config.filamentos.find((f) => f.nome === l.tipo)?.precoKg ?? l.precoKg }))
+
+// Segue as configurações de hoje, também nas vendas antigas. O custo e o valor cobrado delas não mudam.
+export const sugeridoDaVenda = (v, config) => {
+  const hoje = { ...v, ...mudarFilamentos(v, comPrecosAtuais(v.filamentos, config)) }
+  return Math.round(custoDaVenda(hoje) * (100 + (v.lucroProprio ?? config.lucroPct ?? 0))) / 100
+}

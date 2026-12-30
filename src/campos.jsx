@@ -39,7 +39,7 @@ export function Filamentos({ linhas, aoMudar, opcoes, comPreco }) {
         <div className="filamento" key={i}>
           <select
             aria-label="Tipo de filamento" value={l.tipo}
-            onChange={(e) => trocar(i, { tipo: e.target.value, precoKg: opcoes.find((o) => o.nome === e.target.value)?.precoKg ?? l.precoKg })}
+            onChange={(e) => trocar(i, { tipo: e.target.value, precoProprio: false, precoKg: opcoes.find((o) => o.nome === e.target.value)?.precoKg ?? l.precoKg })}
           >
             {!opcoes.some((o) => o.nome === l.tipo) && <option value={l.tipo}>{l.tipo || 'Escolha'}</option>}
             {opcoes.map((o) => <option key={o.id} value={o.nome}>{o.nome || 'Sem nome'}</option>)}

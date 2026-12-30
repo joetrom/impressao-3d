@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
 import { brl, custoDaVenda, custoFilamento, dataBR, gramasTotal, hojeISO, lucroDaVenda, mudarFilamentos, mudarQtd, mudarRascunho, num, peso, sugeridoDaVenda } from '../calc.js'
 import { CampoNumero, Filamentos, linhaFilamento } from '../campos.jsx'
-import SeletorMes from '../SeletorMes.jsx'
+import SeletorMes, { RECENTES, noPeriodo } from '../SeletorMes.jsx'
 import { acharOuCriarCliente, baixar, novoId } from '../store.js'
 
 export const vendaVazia = (c) => ({
@@ -64,7 +64,7 @@ function Celulas({ v, mudar, config, cliente }) {
 export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
   const { config, clientes, vendas } = dados
   const [busca, setBusca] = useState('')
-  const [mes, setMes] = useState('')
+  const [mes, setMes] = useState(RECENTES)
   const [aviso, setAviso] = useState('')
   const nomeDe = (id) => clientes.find((c) => c.id === id)?.nome ?? ''
 
@@ -79,16 +79,16 @@ export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
     if (!rascunho.peca.trim()) return setAviso('Preencha o nome da peça.')
     const { cliente, ...venda } = rascunho
     const [lista, clienteId] = acharOuCriarCliente(clientes, cliente)
-    setDados((d) => ({ ...d, clientes: lista, vendas: [{ lucroPct: config.lucroPct, ...venda, valor: venda.valor ?? 0, id: novoId(), clienteId }, ...d.vendas] }))
+    setDados((d) => ({ ...d, clientes: lista, vendas: [{ ...venda, valor: venda.valor ?? 0, id: novoId(), clienteId }, ...d.vendas] }))
     setRascunho({ ...vendaVazia(config), data: rascunho.data })
     setAviso('')
     setBusca('')
-    setMes('')
+    setMes(noPeriodo(venda.data, RECENTES) ? RECENTES : '') // a venda salva sempre aparece
   }
 
   const termo = busca.trim().toLowerCase()
   const visiveis = vendas.filter((v) =>
-    (!mes || v.data.startsWith(mes)) &&
+    noPeriodo(v.data, mes) &&
     (!termo || `${v.peca} ${nomeDe(v.clienteId)} ${v.filamentos.map((f) => f.tipo).join(' ')}`.toLowerCase().includes(termo)))
   const soma = (f) => visiveis.reduce((s, v) => s + f(v), 0)
 
@@ -117,7 +117,7 @@ export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
       <datalist id="clientes">{clientes.map((c) => <option key={c.id} value={c.nome} />)}</datalist>
       <section className="cartao planilha">
         <table>
-          <thead><tr><th>Data</th><th>Cliente</th><th>Peça</th><th>Qtd</th><th>Filamento gasto (total)</th><th>Custo</th><th>Valor cobrado</th><th className="numero">Sugerido</th><th className="numero">Lucro</th><th>Pago</th><th /></tr></thead>
+          <thead><tr><th>Data</th><th>Cliente</th><th>Peça</th><th>Qtd</th><th>Filamento gasto (total)</th><th>Custo</th><th>Valor cobrado</th><th className="numero">Sugerido</th><th className="numero">Lucro</th><th className="centro">Pago</th><th /></tr></thead>
           <tbody>
             <tr className="nova" onKeyDown={(e) => e.key === 'Enter' && e.target.tagName === 'INPUT' && salvar(e)}>
               <Celulas
@@ -143,10 +143,10 @@ export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
             </tr></tfoot>
           )}
         </table>
-        {!visiveis.length && <p className="vazio">{vendas.length ? 'Nenhuma venda com esse filtro.' : 'Preencha a primeira linha e aperte Enter para salvar a venda.'}</p>}
+        {!visiveis.length && <p className="vazio">{vendas.length ? mes === RECENTES ? 'Nenhuma venda nos últimos 30 dias. Troque o período para ver as antigas.' : 'Nenhuma venda com esse filtro.' : 'Preencha a primeira linha e aperte Enter para salvar a venda.'}</p>}
       </section>
       {aviso && <p className="alerta" role="alert">{aviso}</p>}
-      <p className="suave">Clique em qualquer célula para editar. Com o custo vazio, conta só o filamento gasto. Mudar a quantidade ajusta filamento, custo e preço sugerido.</p>
+      <p className="suave">Clique em qualquer célula para editar. Com o custo vazio, conta só o filamento gasto. Mudar a quantidade ajusta filamento, custo e preço sugerido. O sugerido segue o preço do filamento e o lucro das configurações.</p>
     </>
   )
 }
