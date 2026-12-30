@@ -77,6 +77,7 @@ export function mudarRascunho(r, parte, config, configAntes = config) {
 export const comPrecosAtuais = (linhas, config) => linhas.map((l) => (l.precoProprio ? l
   : { ...l, precoKg: config.filamentos.find((f) => f.nome === l.tipo)?.precoKg ?? l.precoKg }))
 
+// lucroProprio: só em vendas registradas quando a precificação deixava trocar o lucro.
 // Segue as configurações de hoje, também nas vendas antigas. O custo e o valor cobrado delas não mudam.
 export const sugeridoDaVenda = (v, config) => {
   const hoje = { ...v, ...mudarFilamentos(v, comPrecosAtuais(v.filamentos, config)) }

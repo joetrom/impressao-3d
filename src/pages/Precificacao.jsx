@@ -5,22 +5,22 @@ import { CampoNumero, Filamentos, Rotulo, linhaFilamento } from '../campos.jsx'
 export const formInicial = (c) => ({
   peca: '', qtd: 1, horas: null, minutos: null, maoDeObra: null, extras: null,
   filamentos: [linhaFilamento(c.filamentos[0])],
-  ...padroes(c),
 })
-export const padroes = (c) => ({
+// Energia, máquina, falhas e lucro vêm sempre das configurações.
+const parametros = (c) => ({
   precoKwh: c.precoKwh, potenciaW: c.maquina.potenciaW, maquinaHora: desgastePorHora(c.maquina),
   falhaPct: c.falhaPct, lucroPct: c.lucroPct,
 })
 
 export default function Precificacao({ dados, form, setForm, registrar }) {
   const { config } = dados
-  const r = precificar(form)
+  const r = precificar({ ...form, ...parametros(config) })
   const n = (chave) => ({ valor: form[chave], aoMudar: (v) => setForm((f) => ({ ...f, [chave]: v })) })
   const pronto = r.custo > 0
 
   const itens = [
     ['Filamento', r.material], ['Energia', r.energia], ['Desgaste da máquina', r.maquina],
-    ['Mão de obra', r.maoDeObra], [`Falhas (${form.falhaPct || 0}%)`, r.falhas], ['Embalagem e extras', r.extras],
+    ['Mão de obra', r.maoDeObra], [`Falhas (${config.falhaPct || 0}%)`, r.falhas], ['Embalagem e extras', r.extras],
   ]
 
   return (
@@ -47,20 +47,6 @@ export default function Precificacao({ dados, form, setForm, registrar }) {
               <Rotulo nome="Embalagem e extras"><CampoNumero antes="R$" placeholder="0" {...n('extras')} /></Rotulo>
             </div>
           </section>
-          <section className="cartao">
-            <div className="linha-titulo">
-              <h2>Parâmetros desta peça</h2>
-              <button className="texto" onClick={() => setForm({ ...form, ...padroes(config) })}>Voltar ao padrão</button>
-            </div>
-            <p className="suave">Vêm das configurações. O que mudar aqui vale só para este cálculo.</p>
-            <div className="grade">
-              <Rotulo nome="Energia"><CampoNumero antes="R$" depois="/kWh" {...n('precoKwh')} /></Rotulo>
-              <Rotulo nome="Consumo da máquina"><CampoNumero depois="W" {...n('potenciaW')} /></Rotulo>
-              <Rotulo nome="Desgaste da máquina"><CampoNumero antes="R$" depois="/h" {...n('maquinaHora')} /></Rotulo>
-              <Rotulo nome="Falhas"><CampoNumero depois="%" {...n('falhaPct')} /></Rotulo>
-              <Rotulo nome="Lucro sobre o custo"><CampoNumero depois="%" {...n('lucroPct')} /></Rotulo>
-            </div>
-          </section>
         </div>
         <section className="cartao resultado">
           <span className="suave">Preço sugerido{r.qtd !== 1 && ` para ${num(r.qtd)} peças`}</span>
@@ -77,7 +63,7 @@ export default function Precificacao({ dados, form, setForm, registrar }) {
               const { qtd } = r
               const centavos = (v) => Math.round(v * 100) / 100
               registrar({
-                peca: form.peca, qtd, custo: centavos(r.custoTotal), valor: centavos(r.total), lucroProprio: form.lucroPct === config.lucroPct ? null : form.lucroPct || 0, falhaPct: form.falhaPct || 0,
+                peca: form.peca, qtd, custo: centavos(r.custoTotal), valor: centavos(r.total), falhaPct: config.falhaPct || 0,
                 filamentos: form.filamentos.map((l) => ({
                   ...l, gramas: (l.gramas || 0) * qtd,
                   precoProprio: l.precoKg !== config.filamentos.find((f) => f.nome === l.tipo)?.precoKg,

@@ -4,7 +4,7 @@ import { useDadosLocais, useDadosNuvem } from './store.js'
 import { comPrecosAtuais, mudarFilamentos, mudarRascunho } from './calc.js'
 import { TEM_NUVEM, aoMudarUsuario, criarConta, entrar, recuperarSenha, sair } from './nuvem.js'
 import Painel from './pages/Painel.jsx'
-import Precificacao, { formInicial, padroes } from './pages/Precificacao.jsx'
+import Precificacao, { formInicial } from './pages/Precificacao.jsx'
 import Vendas, { vendaVazia } from './pages/Vendas.jsx'
 import Clientes from './pages/Clientes.jsx'
 import Configuracoes from './pages/Configuracoes.jsx'
@@ -111,7 +111,7 @@ function Sistema({ dados, setDados, erro, email, aoSair }) {
   // Mudou a configuração: atualiza os preços do que está sendo digitado, sem apagar o resto.
   const mudarConfig = (config) => {
     setDados((d) => ({ ...d, config }))
-    setForm((f) => ({ ...f, ...padroes(config), filamentos: comPrecosAtuais(f.filamentos, config) }))
+    setForm((f) => ({ ...f, filamentos: comPrecosAtuais(f.filamentos, config) }))
     setRascunho((r) => mudarRascunho(r, mudarFilamentos(r, comPrecosAtuais(r.filamentos, config)), config, dados.config))
   }
   // Veio do "Cadastrar cliente" de uma venda ('nova' ou o id): o cliente criado já entra nela.
