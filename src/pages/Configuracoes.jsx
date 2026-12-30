@@ -2,12 +2,14 @@ import { useRef, useState } from 'react'
 import { Download, LogOut, Plus, Trash2, Upload } from 'lucide-react'
 import { brl, desgastePorHora, hojeISO } from '../calc.js'
 import { CampoNumero, Rotulo } from '../campos.jsx'
+import { temaEscuro, usarTemaEscuro } from '../tema.js'
 import { baixar, dadosValidos, novoId } from '../store.js'
 
 export default function Configuracoes({ dados, setDados, mudarConfig, email, aoSair }) {
   const c = dados.config
   const arquivo = useRef(null)
   const [aviso, setAviso] = useState('')
+  const [escuro, setEscuro] = useState(temaEscuro)
   const n = (chave) => ({ valor: c[chave], aoMudar: (v) => mudarConfig({ ...c, [chave]: v }) })
   const m = (chave) => ({ valor: c.maquina[chave], aoMudar: (v) => mudarConfig({ ...c, maquina: { ...c.maquina, [chave]: v } }) })
   const filamento = (id, parte) => mudarConfig({ ...c, filamentos: c.filamentos.map((f) => (f.id === id ? { ...f, ...parte } : f)) })
@@ -30,6 +32,14 @@ export default function Configuracoes({ dados, setDados, mudarConfig, email, aoS
     <>
       <header className="topo"><h1>Configurações</h1><span className="suave">Salva sozinho</span></header>
       <div className="colunas">
+        <section className="cartao">
+          <h2>Aparência</h2>
+          <label className="opcao">
+            <input type="checkbox" checked={escuro} onChange={(e) => { setEscuro(e.target.checked); usarTemaEscuro(e.target.checked) }} />
+            Modo escuro
+          </label>
+          <p className="suave">Vale para este aparelho.</p>
+        </section>
         <section className="cartao">
           <h2>Filamentos</h2>
           <p className="suave">Preço médio que você paga por kg.</p>

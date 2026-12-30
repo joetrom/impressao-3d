@@ -4,7 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#1b1b1e" />
+    <meta name="theme-color" content="#f3f2f5" />
+    <script>
+      // Antes de desenhar a página, para o modo escuro não piscar branco. A troca fica em src/tema.js.
+      try { if (localStorage.getItem('tema') === 'escuro') { document.documentElement.dataset.tema = 'escuro'; document.querySelector('meta[name=theme-color]').content = '#1b1b1e' } } catch {}
+    </script>
     <title>Impressão 3D: preços e vendas</title>
   </head>
   <body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>

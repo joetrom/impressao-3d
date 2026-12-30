@@ -1,12 +1,21 @@
 /* Para mudar o visual, comece por estas variáveis. */
 :root {
-  --fundo: #1b1b1e;
-  --cartao: #27272b;
-  --campo: #323237;
-  --texto: #f6f5f7;
-  --suave: #b3b1b9;
-  --borda: #3f3f46;
-  --erro: #ff9a8f;
+  --fundo: #f3f2f5;
+  --cartao: #fff;
+  --campo: #edecf0;
+  --texto: #1f1e23;
+  --suave: #605e68;
+  --borda: #d9d7de;
+  --erro: #b3261e;
+  --erro-fundo: #fbe4e2;
+  --positivo: #1b7443;
+  --apagado: #6d6b75; /* texto de exemplo dos campos */
+  --linha-ativa: #f7f6f9;
+  --dica: #fff;
+  --barra-celular: #fff;
+  --guia: #e4e2e8;
+  --zero: #8d8b95;
+  --nova: 76%; /* quanto do cartão entra na cor da linha de venda nova */
   --laranja: #d9621c;
   --verde: #4a8c64;
   --roxo: #8a68a6;
@@ -16,10 +25,29 @@
   --serie-1: #e8702a;
   --serie-2: #1fa899;
   --raio: 28px;
-  color-scheme: dark;
+  color-scheme: light;
   font: 400 16px/1.45 "Fredoka Variable", "Segoe UI", system-ui, sans-serif;
   color: var(--texto);
   background: var(--fundo);
+}
+[data-tema=escuro] {
+  --fundo: #1b1b1e;
+  --cartao: #27272b;
+  --campo: #323237;
+  --texto: #f6f5f7;
+  --suave: #b3b1b9;
+  --borda: #3f3f46;
+  --erro: #ff9a8f;
+  --erro-fundo: #46292b;
+  --positivo: #7fd6a0;
+  --apagado: #a09ea7;
+  --linha-ativa: #2e2e33;
+  --dica: #3b3b41;
+  --barra-celular: #111113;
+  --guia: #38383e;
+  --zero: #75757f;
+  --nova: 55%;
+  color-scheme: dark;
 }
 [data-cor=painel] { --cor: var(--teal); }
 [data-cor=precificacao] { --cor: var(--laranja); }
@@ -38,7 +66,7 @@ aside { padding: 22px 12px; position: sticky; top: 0; height: 100vh; }
 .marca { display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: 19px; padding: 0 12px 22px; white-space: nowrap; }
 nav { display: grid; gap: 6px; }
 nav button { justify-content: flex-start; gap: 12px; border: 0; background: none; color: var(--suave); padding: 10px 14px; min-height: 48px; border-radius: 18px; }
-nav button:hover:not(:disabled) { background: var(--cartao); color: #fff; }
+nav button:hover:not(:disabled) { background: var(--cartao); color: var(--texto); }
 nav button[aria-current], nav button[aria-current]:hover:not(:disabled) { background: var(--cor); color: #fff; }
 main { padding: 28px; display: grid; gap: 18px; align-content: start; max-width: 1480px; width: 100%; min-width: 0; }
 
@@ -66,7 +94,7 @@ button.icone { border: 0; background: none; color: var(--suave); padding: 6px; m
 
 input:not([type=checkbox]), select { font: inherit; color: inherit; width: 100%; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid transparent; border-radius: 14px; background-color: var(--campo); }
 input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--cor); }
-::placeholder { color: #a09ea7; }
+::placeholder { color: var(--apagado); opacity: 1; }
 .campo { display: flex; align-items: center; border: 1px solid transparent; border-radius: 14px; background: var(--campo); padding: 0 12px; gap: 6px; width: 100%; min-width: 0; }
 .campo input:not([type=checkbox]) { border: 0; padding: 0; height: 40px; outline: 0; background: none; font-variant-numeric: tabular-nums; }
 .campo:focus-within { outline: 2px solid var(--texto); outline-offset: 1px; }
@@ -74,6 +102,7 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--cor); }
 .campo i { font-style: normal; color: var(--suave); font-size: 13px; white-space: nowrap; }
 .rotulo { display: grid; gap: 5px; align-content: start; }
 .rotulo > span:first-child { font-size: 13px; font-weight: 500; }
+.opcao { display: flex; align-items: center; gap: 10px; min-height: 42px; cursor: pointer; }
 .par { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .filamentos { display: grid; gap: 6px; }
 .filamento { display: grid; grid-template-columns: 88px 92px 30px; gap: 4px; align-items: center; }
@@ -98,7 +127,7 @@ td { padding: 8px; border-top: 1px solid var(--borda); }
 .planilha tbody td:last-child { border-right: 0; position: sticky; right: 0; background: var(--cartao); }
 .planilha input[type=date] { width: 164px; padding: 0 8px; }
 .planilha tbody tr:not(.nova) :is(input:not([type=checkbox]), select, .campo) { background-color: transparent; }
-.planilha tbody tr:not(.nova):hover td { background: #2e2e33; }
+.planilha tbody tr:not(.nova):hover td { background: var(--linha-ativa); }
 .planilha tfoot td { font-weight: 600; background: var(--fundo); padding: 3px 12px; }
 .planilha tfoot .numero, .planilha tbody td.numero { padding-right: 10px; }
 .planilha .centro { text-align: center; }
@@ -106,7 +135,7 @@ td { padding: 8px; border-top: 1px solid var(--borda); }
 .planilha td.centro input { display: block; margin: 12px auto; }
 .planilha td.centro .icone { display: flex; width: 42px; height: 42px; margin: 0 auto; }
 .planilha button { line-height: 1.45; }
-.planilha tbody .nova td, .planilha tbody .nova:hover td { background: color-mix(in srgb, var(--cor), var(--cartao) 55%); padding-top: 8px; padding-bottom: 8px; }
+.planilha tbody .nova td, .planilha tbody .nova:hover td { background: color-mix(in srgb, var(--cor), var(--cartao) var(--nova)); padding-top: 8px; padding-bottom: 8px; }
 .planilha tr > :first-child { padding-left: 14px; }
 .planilha tfoot td:last-child { border-right: 0; }
 b { font-weight: 600; }
@@ -119,7 +148,7 @@ b { font-weight: 600; }
 .numero { text-align: right; white-space: nowrap; }
 .negativo { color: var(--erro); }
 .vazio { color: var(--suave); padding: 24px 12px; text-align: center; }
-.alerta { color: var(--erro); background: #46292b; border-radius: 16px; padding: 10px 14px; }
+.alerta { color: var(--erro); background: var(--erro-fundo); border-radius: 16px; padding: 10px 14px; }
 .novo-cliente { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; }
 .rolagem { overflow-x: auto; }
 
@@ -138,10 +167,10 @@ i.s1 { background: var(--serie-1); } i.s2 { background: var(--serie-2); }
 .grafico svg { width: 100%; display: block; }
 .grafico text { font-size: 12px; fill: var(--suave); }
 .grafico g:focus { outline: none; }
-.guia { stroke: #38383e; } .zero { stroke: #75757f; }
-.faixa { fill: transparent; } .ativa { fill: #323237; }
+.guia { stroke: var(--guia); } .zero { stroke: var(--zero); }
+.faixa { fill: transparent; } .ativa { fill: var(--campo); }
 path.s1 { fill: var(--serie-1); } path.s2 { fill: var(--serie-2); }
-.dica { position: absolute; top: 0; transform: translateX(-50%); background: #3b3b41; box-shadow: 0 6px 18px #0007; border-radius: 16px; padding: 10px 14px; display: grid; font-size: 13px; white-space: nowrap; pointer-events: none; }
+.dica { position: absolute; top: 0; transform: translateX(-50%); background: var(--dica); box-shadow: 0 6px 18px #0004; border-radius: 16px; padding: 10px 14px; display: grid; font-size: 13px; white-space: nowrap; pointer-events: none; }
 summary { cursor: pointer; font-size: 13px; color: var(--suave); margin-top: 8px; }
 .barra { display: flex; flex-wrap: wrap; justify-content: space-between; row-gap: 5px; margin-top: 16px; }
 .barra div { height: 10px; background: var(--serie-1); border-radius: 0 5px 5px 0; flex: none; }
@@ -151,13 +180,13 @@ summary { cursor: pointer; font-size: 13px; color: var(--suave); margin-top: 8px
 .comparacao { display: grid; line-height: 1.25; padding-top: 4px; }
 .comparacao small { font-size: 12px; }
 .comparacao .negativo { color: var(--erro); }
-.positivo { color: #7fd6a0; }
+.positivo { color: var(--positivo); }
 
 .mes { position: relative; display: flex; align-items: center; background: var(--campo); border-radius: 16px; }
 .mes > button { background: none; padding: 6px 10px; }
 .mes > button:hover:not(:disabled) { background: var(--borda); }
 .mes-nome { min-width: 172px; }
-.mes-painel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 300px; padding: 16px; background: var(--campo); border-radius: 24px; box-shadow: 0 12px 32px #000a; display: grid; gap: 12px; }
+.mes-painel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 300px; padding: 16px; background: var(--campo); border-radius: 24px; box-shadow: 0 12px 32px #0005; display: grid; gap: 12px; }
 .mes-painel .linha-titulo b { font-size: 19px; }
 .mes-painel button { background: none; }
 .mes-painel button:hover:not(:disabled) { background: var(--borda); }
@@ -194,7 +223,7 @@ summary { cursor: pointer; font-size: 13px; color: var(--suave); margin-top: 8px
 }
 @media (max-width: 720px) {
   .app { display: block; padding-bottom: 64px; }
-  aside { position: fixed; inset: auto 0 0; height: auto; padding: 6px; z-index: 5; background: #111113; }
+  aside { position: fixed; inset: auto 0 0; height: auto; padding: 6px; z-index: 5; background: var(--barra-celular); }
   .marca { display: none; }
   .mes-painel { position: fixed; inset: auto 16px 88px; width: auto; }
   nav { grid-template-columns: repeat(5, 1fr); }
