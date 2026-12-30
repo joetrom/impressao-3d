@@ -145,18 +145,9 @@ export function useDadosNuvem(uid) {
 
 export const CLIENTE_PADRAO = { id: 'cliente-padrao', nome: 'Cliente Padrão', contato: '', obs: '' }
 
-// Acha o cliente pelo nome ou cria. Sem nome, usa o Cliente Padrão. Devolve [clientes, id].
-export function acharOuCriarCliente(clientes, nome) {
-  const limpo = nome.trim()
-  if (!limpo || limpo.toLowerCase() === CLIENTE_PADRAO.nome.toLowerCase()) {
-    const existe = clientes.some((c) => c.id === CLIENTE_PADRAO.id)
-    return [existe ? clientes : [...clientes, CLIENTE_PADRAO], CLIENTE_PADRAO.id]
-  }
-  const achado = clientes.find((c) => c.nome.toLowerCase() === limpo.toLowerCase())
-  if (achado) return [clientes, achado.id]
-  const novo = { id: novoId(), nome: limpo, contato: '', obs: '' }
-  return [[...clientes, novo], novo.id]
-}
+// O Cliente Padrão está sempre na lista, mesmo antes da primeira venda dele.
+export const comClientePadrao = (clientes) =>
+  (clientes.some((c) => c.id === CLIENTE_PADRAO.id) ? clientes : [CLIENTE_PADRAO, ...clientes])
 
 export function baixar(nome, conteudo, tipo) {
   const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }))

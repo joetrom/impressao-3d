@@ -142,6 +142,7 @@ b { font-weight: 600; }
 .marca svg { flex: none; }
 .blocos span { font-weight: 400; }
 .larga { min-width: 140px; }
+.planilha .larga select { min-width: 170px; }
 .media { min-width: 100px; }
 .media .campo { padding: 0 6px; }
 .curta { width: 52px; min-width: 52px; }
@@ -208,7 +209,7 @@ summary { cursor: pointer; font-size: 13px; color: var(--suave); margin-top: 8px
   main { padding: 20px 16px; }
   .planilha table { font-size: 14px; }
   .planilha th { font-size: 12px; }
-  .planilha .larga input { padding: 0 6px; }
+  .planilha .larga :is(input, select) { padding: 0 6px; }
   .planilha .larga { min-width: 128px; }
   .planilha input[type=date] { width: 148px; }
   .planilha .principal { padding: 6px 12px; }

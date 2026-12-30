@@ -1,25 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Download, Trash2 } from 'lucide-react'
 import { brl, custoDaVenda, custoFilamento, dataBR, gramasTotal, hojeISO, lucroDaVenda, mudarFilamentos, mudarQtd, mudarRascunho, num, peso, sugeridoDaVenda } from '../calc.js'
 import { CampoNumero, Filamentos, linhaFilamento } from '../campos.jsx'
 import SeletorMes, { RECENTES, noPeriodo } from '../SeletorMes.jsx'
-import { acharOuCriarCliente, baixar, novoId } from '../store.js'
+import { CLIENTE_PADRAO, baixar, comClientePadrao, novoId } from '../store.js'
 
 export const vendaVazia = (c) => ({
-  data: hojeISO(), cliente: '', peca: '', qtd: 1, filamentos: [linhaFilamento(c.filamentos[0])],
+  data: hojeISO(), clienteId: CLIENTE_PADRAO.id, peca: '', qtd: 1, filamentos: [linhaFilamento(c.filamentos[0])],
   custo: null, valor: null, pago: false,
 })
 
-// Só grava ao sair do campo, para não criar um cliente a cada letra.
-function CampoCliente({ nome, aoConfirmar }) {
-  const [texto, setTexto] = useState(nome)
-  useEffect(() => setTexto(nome), [nome])
+const CADASTRAR = '+cadastrar'
+
+function CampoCliente({ id, clientes, aoMudar, aoCadastrar }) {
+  const lista = comClientePadrao(clientes).slice().sort((a, b) => a.nome.localeCompare(b.nome))
   return (
-    <input
-      aria-label="Cliente" list="clientes" value={texto} onChange={(e) => setTexto(e.target.value)}
-      onBlur={() => { if (texto.trim() === nome) return; if (!texto.trim()) setTexto(nome); aoConfirmar(texto) }}
-      onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-    />
+    <select aria-label="Cliente" value={id ?? ''} onChange={(e) => (e.target.value === CADASTRAR ? aoCadastrar() : aoMudar(e.target.value))}>
+      {!lista.some((c) => c.id === id) && <option value={id ?? ''}>Escolha</option>}
+      {lista.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+      <option value={CADASTRAR}>+ Cadastrar cliente</option>
+    </select>
   )
 }
 
@@ -61,7 +61,7 @@ function Celulas({ v, mudar, config, cliente }) {
   )
 }
 
-export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
+export default function Vendas({ dados, setDados, rascunho, setRascunho, cadastrarCliente }) {
   const { config, clientes, vendas } = dados
   const [busca, setBusca] = useState('')
   const [mes, setMes] = useState(RECENTES)
@@ -69,16 +69,19 @@ export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
   const nomeDe = (id) => clientes.find((c) => c.id === id)?.nome ?? ''
 
   const mudar = (id, parte) => setDados((d) => ({ ...d, vendas: d.vendas.map((v) => (v.id === id ? { ...v, ...parte } : v)) }))
-  const mudarCliente = (id, nome) => setDados((d) => {
-    const [lista, clienteId] = acharOuCriarCliente(d.clientes, nome)
-    return { ...d, clientes: lista, vendas: d.vendas.map((v) => (v.id === id ? { ...v, clienteId } : v)) }
-  })
+  const mudarCliente = (id, clienteId) => setDados((d) => ({
+    ...d,
+    clientes: clienteId === CLIENTE_PADRAO.id ? comClientePadrao(d.clientes) : d.clientes,
+    vendas: d.vendas.map((v) => (v.id === id ? { ...v, clienteId } : v)),
+  }))
 
   const salvar = (e) => {
     e?.preventDefault()
     if (!rascunho.peca.trim()) return setAviso('Preencha o nome da peça.')
-    const { cliente, ...venda } = rascunho
-    const [lista, clienteId] = acharOuCriarCliente(clientes, cliente)
+    const venda = rascunho
+    // Cliente excluído enquanto a venda era preenchida: cai no padrão.
+    const clienteId = clientes.some((c) => c.id === venda.clienteId) ? venda.clienteId : CLIENTE_PADRAO.id
+    const lista = clienteId === CLIENTE_PADRAO.id ? comClientePadrao(clientes) : clientes
     setDados((d) => ({ ...d, clientes: lista, vendas: [{ ...venda, valor: venda.valor ?? 0, id: novoId(), clienteId }, ...d.vendas] }))
     setRascunho({ ...vendaVazia(config), data: rascunho.data })
     setAviso('')
@@ -114,7 +117,6 @@ export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
           <button onClick={exportar} disabled={!visiveis.length}><Download size={16} />Baixar CSV</button>
         </div>
       </header>
-      <datalist id="clientes">{clientes.map((c) => <option key={c.id} value={c.nome} />)}</datalist>
       <section className="cartao planilha">
         <table>
           <thead><tr><th>Data</th><th>Cliente</th><th>Peça</th><th>Qtd</th><th>Filamento gasto (total)</th><th>Custo</th><th>Valor cobrado</th><th className="numero">Sugerido</th><th className="numero">Lucro ao receber</th><th className="centro">Pago</th><th /></tr></thead>
@@ -122,13 +124,13 @@ export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
             <tr className="nova" onKeyDown={(e) => e.key === 'Enter' && e.target.tagName === 'INPUT' && salvar(e)}>
               <Celulas
                 v={rascunho} config={config} mudar={(p) => setRascunho((r) => mudarRascunho(r, p, config))}
-                cliente={<input aria-label="Cliente" list="clientes" placeholder="Cliente Padrão" value={rascunho.cliente} onChange={(e) => setRascunho({ ...rascunho, cliente: e.target.value })} />}
+                cliente={<CampoCliente id={rascunho.clienteId} clientes={clientes} aoMudar={(clienteId) => setRascunho((r) => ({ ...r, clienteId }))} aoCadastrar={() => cadastrarCliente('nova')} />}
               />
               <td><button className="principal" onClick={salvar}>Salvar</button></td>
             </tr>
             {visiveis.map((v) => (
               <tr key={v.id}>
-                <Celulas v={v} config={config} mudar={(p) => mudar(v.id, p)} cliente={<CampoCliente nome={nomeDe(v.clienteId)} aoConfirmar={(nome) => mudarCliente(v.id, nome)} />} />
+                <Celulas v={v} config={config} mudar={(p) => mudar(v.id, p)} cliente={<CampoCliente id={v.clienteId} clientes={clientes} aoMudar={(clienteId) => mudarCliente(v.id, clienteId)} aoCadastrar={() => cadastrarCliente(v.id)} />} />
                 <td className="centro">
                   <button className="icone" title="Excluir venda" aria-label={`Excluir venda ${v.peca}`} onClick={() => confirm(`Excluir a venda "${v.peca}"?`) && setDados((d) => ({ ...d, vendas: d.vendas.filter((x) => x.id !== v.id) }))}><Trash2 size={16} /></button>
                 </td>

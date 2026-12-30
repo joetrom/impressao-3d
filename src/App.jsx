@@ -114,6 +114,15 @@ function Sistema({ dados, setDados, erro, email, aoSair }) {
     setForm((f) => ({ ...f, ...padroes(config), filamentos: comPrecosAtuais(f.filamentos, config) }))
     setRascunho((r) => mudarRascunho(r, mudarFilamentos(r, comPrecosAtuais(r.filamentos, config)), config, dados.config))
   }
+  // Veio do "Cadastrar cliente" de uma venda ('nova' ou o id): o cliente criado já entra nela.
+  const [vendaEsperando, setVendaEsperando] = useState(null)
+  useEffect(() => { if (pagina !== 'clientes') setVendaEsperando(null) }, [pagina])
+  const cadastrarCliente = (venda) => { setVendaEsperando(venda); setPagina('clientes') }
+  const usarCliente = (clienteId) => {
+    if (vendaEsperando === 'nova') setRascunho((r) => ({ ...r, clienteId }))
+    else setDados((d) => ({ ...d, vendas: d.vendas.map((v) => (v.id === vendaEsperando ? { ...v, clienteId } : v)) }))
+    setPagina('vendas')
+  }
   const props = { dados, setDados, ir: setPagina }
 
   return (
@@ -132,8 +141,8 @@ function Sistema({ dados, setDados, erro, email, aoSair }) {
         {erro && <p className="alerta" role="alert">{erro}</p>}
         {pagina === 'painel' && <Painel {...props} />}
         {pagina === 'precificacao' && <Precificacao {...props} form={form} setForm={setForm} registrar={(v) => { setRascunho({ ...vendaVazia(dados.config), ...v }); setPagina('vendas') }} />}
-        {pagina === 'vendas' && <Vendas {...props} rascunho={rascunho} setRascunho={setRascunho} />}
-        {pagina === 'clientes' && <Clientes {...props} />}
+        {pagina === 'vendas' && <Vendas {...props} rascunho={rascunho} setRascunho={setRascunho} cadastrarCliente={cadastrarCliente} />}
+        {pagina === 'clientes' && <Clientes {...props} aoCriar={vendaEsperando ? usarCliente : undefined} />}
         {pagina === 'configuracoes' && <Configuracoes {...props} mudarConfig={mudarConfig} email={email} aoSair={aoSair} />}
       </main>
     </div>

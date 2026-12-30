@@ -5,7 +5,7 @@ import { novoId } from '../store.js'
 
 const VAZIO = { nome: '', contato: '', obs: '' }
 
-export default function Clientes({ dados, setDados }) {
+export default function Clientes({ dados, setDados, aoCriar }) {
   const { clientes, vendas } = dados
   const [novo, setNovo] = useState(VAZIO)
   const [aviso, setAviso] = useState('')
@@ -16,23 +16,26 @@ export default function Clientes({ dados, setDados }) {
     const nome = novo.nome.trim()
     if (!nome) return setAviso('Preencha o nome do cliente.')
     if (clientes.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) return setAviso('Já existe um cliente com esse nome.')
-    setDados((d) => ({ ...d, clientes: [...d.clientes, { ...novo, nome, id: novoId() }] }))
+    const id = novoId()
+    setDados((d) => ({ ...d, clientes: [...d.clientes, { ...novo, nome, id }] }))
     setNovo(VAZIO)
     setAviso('')
+    aoCriar?.(id)
   }
 
   return (
     <>
       <header className="topo"><h1>Clientes</h1></header>
       <form className="cartao novo-cliente" onSubmit={salvar}>
-        <input aria-label="Nome" placeholder="Nome" value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} />
+        <input aria-label="Nome" placeholder="Nome" autoFocus={Boolean(aoCriar)} value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} />
         <input aria-label="Contato" placeholder="WhatsApp, Instagram ou e-mail" value={novo.contato} onChange={(e) => setNovo({ ...novo, contato: e.target.value })} />
         <input aria-label="Observação" placeholder="Observação" value={novo.obs} onChange={(e) => setNovo({ ...novo, obs: e.target.value })} />
         <button className="principal"><Plus size={16} />Criar cliente</button>
       </form>
+      {aoCriar && <p className="suave">Ao criar, você volta para a venda com esse cliente escolhido.</p>}
       {aviso && <p className="alerta" role="alert">{aviso}</p>}
       <section className="cartao planilha">
-        {clientes.length === 0 ? <p className="vazio">Nenhum cliente ainda. Digitar um nome novo numa venda também cria o cliente.</p> : (
+        {clientes.length === 0 ? <p className="vazio">Nenhum cliente ainda. Preencha o nome acima e clique em Criar cliente.</p> : (
           <table>
             <thead><tr><th>Nome</th><th>Contato</th><th>Observação</th><th className="numero">Compras</th><th className="numero">Total</th><th className="numero">Em aberto</th><th>Última</th><th /></tr></thead>
             <tbody>
