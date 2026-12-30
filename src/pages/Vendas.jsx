@@ -101,7 +101,7 @@ export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
       texto(v.filamentos.map((f) => `${f.tipo} ${num(f.gramas)} g`).join(' + ')), valor(gramasTotal(v.filamentos)),
       valor(custoDaVenda(v)), valor(v.valor), valor(sugeridoDaVenda(v, config)), valor(lucroDaVenda(v)), v.pago ? 'Sim' : 'Não',
     ].join(';'))
-    baixar('vendas.csv', '\ufeff' + ['Data;Cliente;Peça;Qtd;Filamentos;Gramas;Custo;Valor cobrado;Preço sugerido;Lucro;Pago', ...linhas].join('\r\n'), 'text/csv')
+    baixar('vendas.csv', '\ufeff' + ['Data;Cliente;Peça;Qtd;Filamentos;Gramas;Custo;Valor cobrado;Preço sugerido;Lucro ao receber;Pago', ...linhas].join('\r\n'), 'text/csv')
   }
 
   return (
@@ -117,7 +117,7 @@ export default function Vendas({ dados, setDados, rascunho, setRascunho }) {
       <datalist id="clientes">{clientes.map((c) => <option key={c.id} value={c.nome} />)}</datalist>
       <section className="cartao planilha">
         <table>
-          <thead><tr><th>Data</th><th>Cliente</th><th>Peça</th><th>Qtd</th><th>Filamento gasto (total)</th><th>Custo</th><th>Valor cobrado</th><th className="numero">Sugerido</th><th className="numero">Lucro</th><th className="centro">Pago</th><th /></tr></thead>
+          <thead><tr><th>Data</th><th>Cliente</th><th>Peça</th><th>Qtd</th><th>Filamento gasto (total)</th><th>Custo</th><th>Valor cobrado</th><th className="numero">Sugerido</th><th className="numero">Lucro ao receber</th><th className="centro">Pago</th><th /></tr></thead>
           <tbody>
             <tr className="nova" onKeyDown={(e) => e.key === 'Enter' && e.target.tagName === 'INPUT' && salvar(e)}>
               <Celulas

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Calculator, Settings, Table2, Users } from 'lucide-react'
-import { brl, dataBR, gramasTotal, hojeISO, lucroDaVenda, num, peso, sugeridoDaVenda } from '../calc.js'
+import { brl, custoDaVenda, dataBR, gramasTotal, hojeISO, num, peso, recebidoDaVenda, sugeridoDaVenda } from '../calc.js'
 import SeletorMes from '../SeletorMes.jsx'
 
 const BLOCOS = [
@@ -11,6 +11,8 @@ const BLOCOS = [
 ]
 
 const soma = (l, f) => l.reduce((s, v) => s + f(v), 0)
+// O que já entrou menos o custo de tudo, porque o material das vendas em aberto já foi gasto.
+const lucroReal = (l) => soma(l, recebidoDaVenda) - soma(l, custoDaVenda)
 const nomeMes = (m, opcoes = { month: 'short' }) => new Date(`${m}-15T12:00`).toLocaleDateString('pt-BR', opcoes).replace('.', '')
 
 function ultimosMeses(ate, n) {
@@ -68,17 +70,16 @@ export default function Painel({ dados, ir }) {
   const aberto = vendas.filter((v) => !v.pago)
   const meses = ultimosMeses(mes, 6).map((m) => {
     const l = vendas.filter((v) => v.data.startsWith(m))
-    return { mes: m, faturamento: soma(l, (v) => v.valor || 0), lucro: soma(l, lucroDaVenda) }
+    return { mes: m, faturamento: soma(l, (v) => v.valor || 0), lucro: lucroReal(l) }
   })
   const porTipo = {}
   doMes.forEach((v) => v.filamentos.forEach((f) => { if (f.gramas) porTipo[f.tipo] = (porTipo[f.tipo] || 0) + f.gramas }))
   const tipos = Object.entries(porTipo).sort((a, b) => b[1] - a[1])
   const ultimas = [...vendas].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 5)
-  const lucro = soma(doMes, lucroDaVenda)
 
   const cartoes = [
     ['Faturamento', brl(soma(doMes, (v) => v.valor || 0)), `${doMes.length} ${doMes.length === 1 ? 'venda' : 'vendas'} no mês`],
-    ['Lucro', brl(lucro), 'Valor vendido menos custo'],
+    ['Lucro', brl(lucroReal(doMes)), `Recebeu ${brl(soma(doMes, recebidoDaVenda))}, gastou ${brl(soma(doMes, custoDaVenda))}`],
     ['Filamento gasto', peso(soma(doMes, (v) => gramasTotal(v.filamentos))), 'No mês'],
     ['A receber', brl(soma(aberto, (v) => v.valor || 0)), `${aberto.length} em aberto, todos os meses`],
   ]

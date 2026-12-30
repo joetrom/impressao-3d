@@ -41,7 +41,9 @@ export function precificar(p) {
 
 // Sem custo informado, vale só o filamento gasto.
 export const custoDaVenda = (v) => v.custo ?? custoFilamento(v.filamentos)
-// Sem valor cobrado conta como 0, ou seja, prejuízo do custo.
+// Dinheiro que já entrou: venda em aberto ainda não conta.
+export const recebidoDaVenda = (v) => (v.pago ? v.valor || 0 : 0)
+// Lucro da venda depois de paga. Sem valor cobrado conta como 0, ou seja, prejuízo do custo.
 export const lucroDaVenda = (v) => (v.valor || 0) - custoDaVenda(v)
 
 const centavos = (n) => Math.round(n * 100) / 100
